@@ -1,10 +1,270 @@
 <!doctype html>
 <html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>祭｜櫓の3Dモデル</title>
-<link rel="stylesheet" href="./css/style.css">
+<style>
+:root{--accent:#aa3523;--line:#e8e3de;--soft:#f7f5f2;--font:system-ui,"Hiragino Sans","Yu Gothic",sans-serif;--shadow:0 4px 18px #39211010}
+
+*{box-sizing:border-box}body{margin:0;background:white;color:#252422;font-family:var(--font);overflow:hidden}canvas{display:block;width:100%;height:100%;position:fixed;inset:0;touch-action:none;cursor:grab;outline:none}canvas:active{cursor:grabbing}
+header,nav,#status{position:fixed;display:flex;align-items:center}header{top:max(22px,env(safe-area-inset-top));left:clamp(16px,3vw,44px);gap:12px;pointer-events:none}h1{font-size:18px;letter-spacing:.06em;margin:0}header svg{width:40px;height:40px}nav,#help,#about,dialog{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);border-radius:30px}
+nav,#status{left:50%;transform:translateX(-50%);white-space:nowrap}nav{bottom:calc(24px + env(safe-area-inset-bottom));padding:4px}button{color:inherit;border:none;background:none;width:48px;height:46px;display:grid;place-items:center;cursor:pointer;border-radius:28px;touch-action:manipulation}button:hover{background:var(--soft)}button:active{color:var(--accent)}button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}i{width:1px;height:20px;background:#ddd;margin:0 5px}#help,#about{position:fixed;top:max(22px,env(safe-area-inset-top));right:clamp(16px,3vw,44px);width:44px;height:44px}
+#status{top:45%}
+
+.shortcuts{position:fixed;top:max(20px,env(safe-area-inset-top));right:clamp(16px,3vw,44px);display:flex;gap:10px}
+.shortcuts :is(#watch,#about,#help){position:static;display:flex;align-items:center;justify-content:center;gap:7px;width:auto;height:44px;padding:0 15px;font:600 14px var(--font);white-space:nowrap}
+.shortcuts :is(#about,#help){background:white}
+.shortcuts #watch{background:var(--accent);color:white}
+.shortcuts #watch svg{width:16px}
+.shortcuts button svg,dialog svg{color:var(--accent);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px;flex:none}
+.shortcuts :is(#about,#help):hover{background:#fff5f1;border-color:#dbac9f}
+@media(max-width:590px){
+ .shortcuts{top:calc(max(22px,env(safe-area-inset-top)) + 46px);gap:6px;right:12px}
+ .shortcuts :is(#about,#help){padding:0 11px;font-size:13px;gap:5px}
+ .shortcuts button svg{width:19px}
+ header{max-width:96vw}
+}
+@media(max-height:520px) and (min-width:591px){.shortcuts{top:8px}}
+dialog{overflow:hidden;color:inherit;padding:0;width:min(536px,94vw);max-width:94vw;max-height:90vh;max-height:90dvh;background:white;box-shadow:0 20px 80px #301b1333;border:0;border-radius:24px;overscroll-behavior:contain}
+dialog::backdrop{background:#241a1659;backdrop-filter:blur(3px)}
+.dialogHead{display:flex;align-items:center;justify-content:space-between;flex:none;background:white;padding:10px 12px 10px 22px;border-bottom:1px solid var(--line)}
+dialog h2,dialog h3,dialog p{margin:0}
+dialog h2{display:flex;gap:9px;align-items:center;font-size:20px}
+.dialogHead button{width:44px;height:44px;background:var(--soft)}
+.dialogHead button svg{color:#544944}
+dialog[open]{display:flex;flex-direction:column}
+.sheet{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 22px 22px;scroll-padding:8px}
+.basics{margin:0;font-size:14px}
+.basics div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;align-items:baseline;padding:6px 2px;line-height:1.5}
+.basics div+div{border-top:1px solid var(--line)}
+.basics dt{font-weight:600}
+.basics dd{margin:0;color:#554c47}
+
+.tabs{display:grid;grid-template-columns:1fr 1.65fr;gap:4px;background:var(--soft);padding:4px;border-radius:16px;margin-bottom:10px}
+.tabs button{width:100%;display:flex;justify-content:center;align-items:center;gap:6px;height:44px;font:600 14px var(--font);border-radius:12px;color:#605750;padding:0 3px}
+.tabs svg{color:inherit;width:18px}
+.tabs [aria-selected=true]{background:var(--accent);color:white;box-shadow:0 2px 5px #68271420}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cards article{border:1px solid var(--line);border-radius:16px;padding:12px}
+.cards h3,.infoBlock h3{display:flex;align-items:center;gap:8px;font-size:16px;line-height:1.45}
+.cards p,.infoBlock p{color:#554c47;line-height:1.65;font-size:14px;margin-top:6px;overflow-wrap:anywhere}
+.cards .wide{grid-column:1/-1}
+.cards svg{width:24px;height:24px}
+.cards .pair{display:flex;gap:0}
+.cards .pair svg{width:20px}
+.cards .mini{width:25px;height:25px;position:relative;border-radius:50%;background:#e7e2dc;display:grid;place-items:center}
+.mini:after{content:"";position:absolute;width:12px;height:12px;background:#423d39;border-radius:50%}
+.cards .mini svg{color:#635750}
+.groupTitle{font-size:14px;color:var(--accent);margin:20px 0 9px;letter-spacing:.04em}
+.panelCards article{background:#fcfaf8}
+.infoBlock{padding:18px 0}
+.infoBlock:first-child{padding-top:0;border-bottom:1px solid var(--line)}
+.infoBlock h3{font-size:17px}
+.infoBlock p{font-size:15px;line-height:1.8;margin-top:9px}
+.infoBlock .festivalNote{font-size:13px;line-height:1.7;color:#70655e}
+.infoBlock:last-child{background:#fff4ef;border-radius:16px;padding:16px 10px;margin-inline:-10px}
+.infoBlock:last-child h3{color:var(--accent)}
+@media(max-width:470px){
+ .dialogHead{padding:9px 10px 9px 16px}
+ dialog h2{font-size:18px}
+ .sheet{padding:14px}
+ .cards{gap:8px}
+ .cards article{padding:11px}
+ .cards h3{font-size:15px;gap:5px}
+ .tabs{grid-template-columns:1fr 2.4fr}
+ .tabs button{font-size:13px}
+ .cards .pair svg{width:17px}
+}
+@media(max-width:370px){.tabs svg{display:none}.basics div{grid-template-columns:6.3em 1fr}.cards{grid-template-columns:1fr}}
+@media(max-width:550px){h1{font-size:16px}header{gap:7px}header svg{width:34px}}@media(max-height:520px){nav{bottom:8px;left:auto;right:10px;transform:none}}
+
+@media(max-width:355px){nav button{width:40px}}
+header{background:#ffffffdf;padding:0 6px;border-radius:8px}
+nav{padding:5px 8px;border-radius:30px;bottom:calc(12px + env(safe-area-inset-bottom));user-select:none}
+nav>button{width:clamp(62px,18vw,82px);height:72px;align-content:center;gap:6px;font:600 14px var(--font);padding:0;border-radius:20px}
+nav>button svg{width:25px;height:25px}
+nav i{height:52px;margin:0 8px}
+
+nav :is(#orbit,#after){width:82px;height:82px;border-radius:50%;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none}
+:is(#orbit,#after) svg{width:50px;height:50px;pointer-events:none;stroke-width:2.2;transition:transform .16s ease-out}
+:is(#orbit,#after):hover{background:#f1ede8}
+:is(#orbit,#after):active{cursor:pointer;background:#f8ece6;color:var(--accent)}
+:is(#orbit,#after):active svg{transition:none}
+
+@media(max-width:355px){nav i{margin:0 3px}nav>button{width:60px}}
+@media(max-height:520px){nav{bottom:4px;right:4px}nav :is(#orbit,#after){width:76px;height:76px}nav>button{width:62px}}
+
+nav :is(#orbit,#after){border-radius:20px;gap:1px;cursor:pointer;width:94px}
+:is(#orbit,#after) svg{width:38px;height:38px}
+:is(#orbit,#after) span{display:flex;align-items:center;gap:4px;font-size:13px}
+:is(#orbit,#after) span:after{content:"";width:30px;height:16px;flex:none;border-radius:10px;background:radial-gradient(circle at 8px center,white 5.5px,transparent 6px),#77716c}
+nav :is(#orbit,#after)[aria-checked=true]{background:#f9e9e4;color:var(--accent)}
+:is(#orbit,#after)[aria-checked=true] span:after{background:radial-gradient(circle at 22px center,white 5.5px,transparent 6px),var(--accent)}
+
+nav{display:grid;grid-template-columns:94px 1px repeat(4,94px) 104px;justify-items:center;gap:10px;padding:8px 10px}
+nav i{margin:0;height:58px;background:#d9d6d2}
+nav>button{width:94px;height:82px}
+#stick{position:relative;width:92px;height:92px;margin:0;border-radius:50%;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);touch-action:none;cursor:grab;-webkit-touch-callout:none}
+#stick svg{position:absolute;inset:0;width:100%;fill:none;stroke:#847d75;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#stick span{position:absolute;inset:23%;border-radius:50%;background:#514d49;box-shadow:0 2px 3px #241c1626;transition:transform .14s ease-out;z-index:1;pointer-events:none}
+#stick span:after{content:"";position:absolute;inset:12%;border-radius:50%;background:#494541;border:1px solid #ffffff24}
+#stick:active{cursor:grabbing}
+#stick:active span{transition:none;box-shadow:0 1px 3px #241c1626,0 0 0 3px var(--accent)}
+button:focus-visible,#stick:focus-visible,.sheet:focus-visible,canvas:focus-visible{outline:3px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 2px white}
+canvas:focus-visible,.sheet:focus-visible{outline-offset:-4px}
+.tabs button:focus-visible{outline-offset:1px}
+@media(forced-colors:active){:focus-visible{outline-color:Highlight!important}}
+
+
+@media(max-width:670px){
+ nav{width:min(438px,calc(100vw - 20px));grid-template-columns:clamp(68px,21vw,88px) 1px repeat(6,minmax(0,1fr));grid-template-rows:48px 80px;column-gap:4px;row-gap:6px;padding:8px;border-radius:26px}
+ nav i,nav #after{grid-row:1/3}
+ nav i{grid-column:2;height:86%;background:#e5e1dc}
+ nav>button{grid-column:span 2;height:48px;gap:3px;width:100%;font-size:13px;padding:0}
+ nav>button svg{width:21px;height:21px}
+ nav :is(#after,#orbit){width:100%;border-radius:18px;gap:3px}
+ nav #after{grid-column:1;height:100%;max-height:128px}
+ nav #after svg{width:36px;height:36px}
+ nav #after span{flex-direction:column;gap:9px}
+ nav #orbit{grid-column:3/6;height:74px;max-width:106px}
+ nav #orbit svg{width:33px;height:33px}
+ #stick{grid-column:6/9;width:80px;height:80px}
+ :is(#orbit,#after) span{gap:4px;font-size:13px}
+
+ header{max-width:calc(100vw - 80px);padding:0}
+ h1{font-size:clamp(13px,3.7vw,16px);letter-spacing:0}
+ header svg{width:28px}
+}
+@media(max-height:520px){header{top:8px}#help,#about{top:8px}nav{bottom:5px}}
+#about{right:calc(clamp(16px,3vw,44px) + 52px)}
+header{max-width:calc(100vw - 150px)}
+@media(max-width:380px){header{max-width:calc(100vw - 136px)}header svg{flex:none}h1{line-height:1.35;text-wrap:balance}}
+@media(max-width:590px){
+ header{top:max(10px,env(safe-area-inset-top));max-width:95vw}
+ .shortcuts{top:calc(max(10px,env(safe-area-inset-top)) + 44px)}
+}
+@media(max-height:520px) and (min-width:500px){
+ nav{left:50%;right:auto;transform:translateX(-50%);grid-template-columns:72px 1px repeat(3,minmax(54px,72px)) 86px 64px;grid-template-rows:64px;width:min(510px,96vw);gap:6px;padding:5px 8px;border-radius:22px;justify-content:center;bottom:max(6px,env(safe-area-inset-bottom))}
+ nav i,nav #after,nav #orbit,nav>button,#stick{grid-area:auto}
+ nav i{height:42px}
+ nav>button,nav :is(#after,#orbit){width:100%;height:60px;font-size:13px;gap:2px;border-radius:16px}
+ nav :is(#after,#orbit) span{flex-direction:row;font-size:12px;gap:3px}
+ nav :is(#after,#orbit) svg{width:28px;height:28px}
+ #stick{width:62px;height:62px}
+ .shortcuts{top:8px;right:10px;gap:6px}
+ .shortcuts :is(#about,#help){padding:0 8px;gap:4px;font-size:13px}
+ header{top:8px;left:10px;gap:6px}
+ header h1{font-size:14px}
+ header svg{width:28px}
+}
+@media(prefers-reduced-motion:reduce){#stick span{transition:none}}
+
+nav>button,nav :is(#after,#orbit){font-size:14px;line-height:20px;gap:6px;grid-template-rows:30px 20px}
+nav>button svg,nav :is(#after,#orbit) svg{width:28px;height:28px;stroke-width:1.85}
+nav :is(#after,#orbit) span{font-size:inherit;line-height:inherit;gap:5px}
+nav #orbit{width:100%}
+#guide{width:min(700px,95vw);max-height:calc(100dvh - 24px)}
+#guide .sheet{padding-block:12px 16px}
+#guide .basics div{padding-block:5px}
+#guide .groupTitle{margin:14px 0 8px}
+.panelCards article{padding:10px 12px}
+.panelCards p{margin-top:4px;line-height:1.45}
+.panelCards h3{font-size:15px}
+@media(min-width:700px){.panelCards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:670px){
+ nav>button,nav :is(#after,#orbit){font-size:13px;line-height:18px;grid-template-rows:24px 18px;gap:3px}
+ nav>button svg,nav :is(#after,#orbit) svg{width:24px;height:24px}
+ nav #after{grid-template-rows:26px auto;gap:6px}
+ nav #after span{gap:8px}
+ nav #orbit{max-width:110px}
+}
+@media(max-width:360px){
+ nav #orbit{grid-template-rows:24px auto}
+ nav #orbit span{flex-direction:column;gap:3px}
+}
+@media(max-height:520px) and (min-width:500px){
+ nav>button,nav :is(#after,#orbit){font-size:12px;line-height:17px;grid-template-rows:24px 17px;gap:3px}
+ nav>button svg,nav :is(#after,#orbit) svg{width:24px;height:24px}
+ nav :is(#after,#orbit) span{gap:3px}
+}
+@media(max-height:720px){
+ #guide .dialogHead{padding-block:6px}
+ #guide .basics div{padding-block:3px}
+ #guide .tabs{margin-bottom:6px}
+ #guide .panelCards{gap:8px}
+ #guide .panelCards article{padding:8px 10px}
+}
+
+#watch,#movie{position:fixed;box-shadow:var(--shadow);font-family:var(--font)}
+#watch{top:calc(max(22px,env(safe-area-inset-top)) + 52px);left:clamp(16px,3vw,44px);display:flex;gap:7px;width:auto;height:44px;padding:0 17px;background:var(--accent);color:white;font-weight:600;font-size:14px}
+#watch svg{width:16px}
+#watch:hover,#play:hover{background:#8c2a1c}
+#watch:disabled{opacity:.55}
+#movie{top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(654px,96vw);padding:4px 16px 12px;border-radius:22px;background:white;border:1px solid var(--line)}
+.movieTitle,.movieTools{display:flex;align-items:center;gap:12px}
+.movieTitle strong{font-size:17px}
+#leave{margin-left:auto;margin-right:-8px;width:44px;height:44px}
+#play{width:44px;height:44px;background:var(--accent);color:white;flex:none}
+#seek{min-width:0;flex:1;accent-color:var(--accent);height:36px;cursor:pointer;margin:0;touch-action:none}
+#clock{font:500 14px var(--font);font-variant-numeric:tabular-nums;white-space:nowrap}
+#rate{height:44px;color:var(--accent);border:0;border-radius:12px;background:var(--soft);font:600 14px var(--font);padding:0 5px}
+#rate:focus-visible,#seek:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#movie p{font-size:13px;color:#70655e;margin:7px 0 0;line-height:1.4}
+body.watching :is(header,.shortcuts,#watch,nav #after,nav i){display:none}
+body.watching nav{grid-template-columns:repeat(4,94px) 104px}
+@media(max-width:670px){
+ header{left:10px;gap:5px;padding:0;top:max(10px,env(safe-area-inset-top))}
+ header svg{width:26px}
+ header h1{font-size:clamp(12px,3.5vw,15px)}
+ .shortcuts{top:calc(max(10px,env(safe-area-inset-top)) + 46px);left:12px;right:12px;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+ .shortcuts :is(#watch,#about,#help){height:44px;padding:0 10px;gap:5px;font-size:13px}
+ .shortcuts #watch svg{width:16px}
+ #movie{padding:0 10px 9px;top:max(5px,env(safe-area-inset-top))}
+ .movieTitle,.movieTools{gap:6px}
+ #clock,#movie p{font-size:12px}
+ .movieTitle strong{font-size:14px}
+ #rate{font-size:13px;padding:0 1px}
+ body.watching nav{grid-template-columns:repeat(3,1fr) 76px 60px;grid-template-rows:60px;gap:2px;width:min(96vw,410px);padding:6px}
+ body.watching nav>button,body.watching nav #orbit,body.watching #stick{grid-area:auto}
+ body.watching nav>button{font-size:12px;height:60px}
+ body.watching nav #orbit{height:60px;grid-template-rows:20px auto;gap:1px}
+ body.watching nav #orbit svg{width:21px;height:21px}
+ body.watching nav #orbit span{font-size:11px;flex-direction:column;gap:2px}
+ body.watching #stick{width:58px;height:58px}
+}
+@media(max-height:520px) and (min-width:500px){
+ #movie{top:4px;padding:0 12px 5px}
+ .movieTitle,.movieTools{height:40px}
+ #movie p{font-size:12px;margin:2px 0}
+ #play,#rate,#leave{height:38px}
+ #play{width:38px}
+ body.watching nav{grid-template-columns:repeat(3,64px) 88px 64px;width:auto}
+}
+@media(max-width:365px){
+ #watch{right:6px;font-size:12px;padding:0 7px}
+ .movieTitle strong{font-size:13px}
+ #movie p{max-width:23em;text-wrap:balance}
+ body.watching nav{grid-template-columns:repeat(3,1fr) 68px 54px}
+ body.watching nav>button{font-size:11px}
+ body.watching #stick{width:52px;height:52px}
+}
+@media(max-width:440px){.movieTitle{gap:5px}#leave{flex:none}}
+#follow[hidden]{display:none}
+#follow{width:auto;height:40px;background:white;box-shadow:var(--shadow);color:var(--accent);position:absolute;top:calc(100% + 4px);right:0;border:1px solid var(--line);font-weight:600;padding:0 13px}
+#sceneCut{position:fixed;inset:0;background:white;opacity:0;pointer-events:none}
+</style>
 <canvas aria-label="やぐらの3Dモデル" tabindex="0"></canvas>
-<header><svg viewBox="0 0 44 44" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"><path d="M22 2v34M2 36 22 8l20 28M9 25h26M12 25v12m20-12v12M12 33h20M17 9h10M17 33l5-7 5 7"/></svg><h1>祭｜<ruby style="ruby-position:over">櫓<rt>やぐら</rt></ruby>の3Dモデル</h1></header>
-<div class="shortcuts"><button id="about" aria-haspopup="dialog" aria-controls="modelInfo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v.2M11 11h1v6m-1.5 0h3"/></svg>モデルについて</button><button id="help" aria-haspopup="dialog" aria-controls="guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.6 2.5Q12 12.4 12 14m0 3v.1"/></svg>操作方法</button></div>
+<div id="sceneCut" aria-hidden="true"></div><header><svg viewBox="0 0 44 44" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"><path d="M22 2v34M2 36 22 8l20 28M9 25h26M12 25v12m20-12v12M12 33h20M17 9h10M17 33l5-7 5 7"/></svg><h1>祭｜<ruby style="ruby-position:over">櫓<rt>やぐら</rt></ruby>の3Dモデル</h1></header>
+<div class="shortcuts"><button id="watch" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M6 3.8q0-2 2-1l13 8.2q1.5 1 0 2L8 21q-2 1-2-1Z"/></svg>櫓ができるまで</button><button id="about" aria-haspopup="dialog" aria-controls="modelInfo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v.2M11 11h1v6m-1.5 0h3"/></svg>モデルについて</button><button id="help" aria-haspopup="dialog" aria-controls="guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.6 2.5Q12 12.4 12 14m0 3v.1"/></svg>操作方法</button></div>
+<section id="movie" aria-label="櫓ができるまで" hidden>
+ <div class="movieTitle"><strong>櫓ができるまで</strong>
+ <button id="leave" aria-label="完成モデルに戻る" title="完成モデルに戻る"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+ <div class="movieTools">
+ <button id="play" aria-label="再生"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M6 3L21 12 6 21Z"/></svg></button>
+ <input id="seek" aria-label="再生位置" type="range" min="0" max="180" value="0" step="0.01">
+ <output id="clock" aria-live="off">0:00 / 3:00</output>
+ <select id="rate" aria-label="再生速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+ </div>
+ <button id="follow" hidden>演出視点に戻る</button><p id="storyNote">※このアニメーションは、実際の映像をもとに推定・再現したものであり、実際の設営手順を示すものではありません。</p>
+</section>
 <div id="status" role="status">読み込み中…</div>
 <nav aria-label="縄の表示と視点操作">
 <button id="after" role="switch" aria-checked="true" aria-label="縄付け"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10C6 7 4 2.5 8 2.5c3 0 2.5 4.8 2.5 7.5m3 0c0-2.7-.5-7.5 2.5-7.5 4 0 2 4.5 1 7.5M10 14c0 3-2.2 7.5 2 7.5S14 17 14 14M7 14c0 3-1 5-3 6m13-6c0 2.5 1 4 3 4.5"/><rect x="5" y="10" width="14" height="4" rx="2"/></svg><span>縄付け</span></button>
@@ -28,5 +288,38 @@
 <section class="infoBlock"><h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 22 7v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10"/></svg>3Dモデルの制作について</h3><p>本3Dモデルは、実際の櫓を撮影した複数の写真をもとに、形状や寸法比率、各部材の構造を可能な限り再現したものです。一部に推定による表現が含まれています。</p><p>縄は各区画に8本、合計32本です。垂れた端の長さは写真から推定しています。</p></section>
 <section class="infoBlock"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a1.74 1.74 0 0 1 3 0l8.2 14.3a1.7 1.7 0 0 1-1.5 2.6H3.8a1.7 1.7 0 0 1-1.5-2.6Z M12 9v5m0 3v.15"/></svg>ご利用にあたって</h3><p>櫓の構造を視覚的に理解するための参考資料であり、実際の設営に使用する正確な設計図ではありません。</p></section>
 </div></dialog>
-<script src="./js/interface.js"></script>
-<script src="./js/viewer.js"></script></html>
+<script>
+for(const modal of document.querySelectorAll('dialog')){
+ const content=modal.querySelector('.sheet')
+ const refresh=()=>{content.tabIndex=content.scrollHeight>content.clientHeight+1?0:-1}
+ new ResizeObserver(refresh).observe(content)
+ modal.addEventListener('close',()=>{content.scrollTop=0})
+ modal.addEventListener('keydown',e=>{
+   if(!['ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].includes(e.key)||e.defaultPrevented)return
+   e.preventDefault()
+   const page=content.clientHeight*.8
+   content.scrollTop+={ArrowDown:48,ArrowUp:-48,PageDown:page,PageUp:-page,Home:-content.scrollHeight,End:content.scrollHeight}[e.key]
+ })
+}
+const tabs = [...document.querySelectorAll('[role=tab]')]
+function selectDevice(current){
+ for(const tab of tabs){
+   const selected = tab === current
+   tab.setAttribute('aria-selected', String(selected))
+   tab.tabIndex = selected ? 0 : -1
+   document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected
+ }
+}
+for(const tab of tabs){
+ tab.onclick = () => selectDevice(tab)
+ tab.onkeydown = event => {
+   const next = {ArrowLeft:tabs[1-tabs.indexOf(tab)],ArrowRight:tabs[1-tabs.indexOf(tab)],Home:tabs[0],End:tabs[1]}[event.key]
+   if(next){event.preventDefault(); selectDevice(next); next.focus()}
+ }
+}
+const touchDevice=matchMedia('(pointer:coarse)').matches ||
+  (navigator.maxTouchPoints>1 && (navigator.platform==='MacIntel' || /Android|iPhone|iPad/.test(navigator.userAgent)))
+selectDevice(tabs[touchDevice ? 1 : 0])
+document.getElementById('about').onclick=()=>document.getElementById('modelInfo').showModal()
+</script>
+<script src="ground.js?v=50"></script><script src="assembly.js?v=56"></script><script src="story.js?v=57"></script><script src="viewer.js?v=58"></script></html>

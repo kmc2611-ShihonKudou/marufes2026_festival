@@ -3960,16 +3960,20 @@ function measure(){
  orbit.left=-orbit.right
  homeBounds=home;orbitBounds=orbit
 }
+let storyView=null
 function frameView(){
  if(!bounds)return
  const w=innerWidth,h=innerHeight
- const top=Math.max($('header').getBoundingClientRect().bottom,$('.shortcuts').getBoundingClientRect().bottom)
+ const playing=!$('#movie').hidden
+ const top=playing?$('#movie').getBoundingClientRect().bottom:
+  Math.max($('header').getBoundingClientRect().bottom,$('.shortcuts').getBoundingClientRect().bottom,$('#watch').getBoundingClientRect().bottom)
+ const view=playing && storyView ? storyView : bounds
  const bottom=$('nav').getBoundingClientRect().top
  const pad=Math.min(22,Math.max(8,Math.min(w,bottom-top)*.035))
- const unit=Math.max((bounds.right-bounds.left)/Math.max(1,w-2*pad),
-                     (bounds.high-bounds.low)/Math.max(1,bottom-top-2*pad))
- const x=(bounds.left+bounds.right)/2
- const y=(bounds.high+bounds.low)/2+(top+bottom-h)*unit/2
+ const unit=Math.max((view.right-view.left)/Math.max(1,w-2*pad),
+                     (view.high-view.low)/Math.max(1,bottom-top-2*pad))
+ const x=(view.left+view.right)/2
+ const y=(view.high+view.low)/2+(top+bottom-h)*unit/2
  Object.assign(cam,{left:x-w*unit/2,right:x+w*unit/2,top:y+h*unit/2,bottom:y-h*unit/2})
  cam.updateProjectionMatrix()
 }
@@ -3992,10 +3996,130 @@ function size(){
 size()
 addEventListener('resize',size)
 const layoutObserver=new ResizeObserver(()=>{frameView();draw()})
-for(const el of ['header','.shortcuts','nav'])layoutObserver.observe($(el))
-new GLTFLoader().load('./assets/Yagura-569.glb',g=>{
+for(const el of ['header','.shortcuts','nav','#movie','#watch'])layoutObserver.observe($(el))
+new GLTFLoader().load('./Yagura-565.glb',g=>{
  model=g.scene;model.traverse(o=>{if(o.isMesh){if(o.name.startsWith("FestivalRope_"))ropes.push(o);o.castShadow=o.receiveShadow=true;o.material.metalness=0;o.material.roughness=.86}})
+ // The upper side rails are stored as two timber runs with a 1.036 m
+ // opening around the centre post. The reference view shows a continuous
+ // visible rail above that post. Extend those same runs to meet at z=0 and
+ // remove only their now-internal end caps; keep the seam and original UVs.
+ for(const name of ['Frame_0_005','Frame_2_050']){
+   const rail=model.getObjectByName(name),geo=rail.geometry.clone(),p=geo.attributes.position,src=geo.index
+   const indices=[]
+   for(let i=0;i<src.count;i+=3){
+     const ids=[src.getX(i),src.getX(i+1),src.getX(i+2)]
+     const zs=ids.map(v=>p.getZ(v))
+     const internalCap=zs.every(z=>Math.abs(Math.abs(z)-.518)<.001)
+     if(!internalCap)indices.push(...ids)
+   }
+   for(let i=0;i<p.count;i++)if(Math.abs(Math.abs(p.getZ(i))-.518)<.001)p.setZ(i,0)
+   geo.setIndex(indices);p.needsUpdate=true;geo.computeBoundingBox();geo.computeBoundingSphere()
+   rail.geometry=geo
+ }
+ // Compare the ends of the cross planks to the side deck in IMG_5582/5590.
+ // Use the same estimated overhang at all four corners, before animation
+ // bounds are measured. The deck heights and all fastener centres stay put.
+ const boundsOf=name=>{
+   const g=model.getObjectByName(name).geometry
+   g.computeBoundingBox()
+   return g.boundingBox
+ }
+ const inner=boundsOf('Frame_0_015').min.x
+ const outer=boundsOf('Frame_0_023').max.x
+ const end=outer+.85*(outer-inner)
+ for(const name of ['Frame_1_034','Frame_1_042','Frame_3_079','Frame_3_087']){
+   const plank=model.getObjectByName(name)
+   const scale=end/boundsOf(name).max.x
+   plank.geometry=plank.geometry.clone().scale(scale,1,1)
+ }
+ // Match the visible landing support to existing landmarks. Its front
+ // follows the deck edge and its ends stop at the near faces of the posts.
+ // Keep the original seat over the middle post and leave the two flanking
+ // rails intact. Emit only the outside surface of the same joist mesh.
+ function fitJoist(id,side,deck,corners){
+   const part=(kind,i)=>model.getObjectByName(kind+'_'+String(i).padStart(3,'0'))
+   const joist=part('Joist',id),source=joist.geometry
+   source.computeBoundingBox()
+   const {min,max}=source.boundingBox
+   const outside=side>0?'max':'min'
+   const face=boundsOf(deck)[outside].x
+   const back=side>0?min.x:max.x, shoulder=side>0?max.x:min.x
+   const zs=[boundsOf(corners[0]).max.z,min.z,max.z,boundsOf(corners[1]).min.z]
+   const {position,uv}=source.attributes
+   // Continue the original grain at the same scale across the wider face.
+   const corner=(x,y,z)=>{
+     for(let i=0;i<position.count;i++){
+       if(position.getX(i)===x&&position.getY(i)===y&&position.getZ(i)===z)
+         return new T.Vector3(uv.getX(i),uv.getY(i),0)
+     }
+   }
+   const origin=corner(min.x,min.y,min.z)
+   const du=corner(max.x,min.y,min.z).sub(origin).divideScalar(max.x-min.x)
+   const dv=corner(min.x,max.y,min.z).sub(origin).divideScalar(max.y-min.y)
+   const dw=corner(min.x,min.y,max.z).sub(origin).divideScalar(max.z-min.z)
+   const xyz=[],tex=[]
+   function quad(a,b,c,d){
+     for(const p of (side>0?[a,b,c,a,c,d]:[a,c,b,a,d,c])){
+       const [x,y,z]=p
+       const t=origin.clone().addScaledVector(du,x-min.x).addScaledVector(dv,y-min.y).addScaledVector(dw,z-min.z)
+       xyz.push(x,y,z);tex.push(t.x,t.y)
+     }
+   }
+   function span(x0,x1,z0,z1,inside,outside){
+     const a=[x0,min.y,z0],b=[x1,min.y,z0],c=[x1,min.y,z1],d=[x0,min.y,z1]
+     const e=[x0,max.y,z0],f=[x1,max.y,z0],g=[x1,max.y,z1],h=[x0,max.y,z1]
+     quad(a,b,c,d);quad(e,h,g,f)
+     if(inside)quad(a,d,h,e)
+     if(outside)quad(b,f,g,c)
+     if(!outside||z0===zs[0])quad(a,e,f,b)
+     if(!outside||z1===zs[3])quad(d,c,g,h)
+   }
+   span(back,shoulder,min.z,max.z,true,false)
+   for(let k=0;k<3;k++)span(shoulder,face,zs[k],zs[k+1],true,true)
+   const geo=new source.constructor()
+   for(const [key,array,size] of [['position',xyz,3],['uv',tex,2]]){
+     geo.setAttribute(key,new position.constructor(new Float32Array(array),size))
+   }
+   geo.computeVertexNormals()
+   geo.computeBoundingBox()
+   joist.geometry=geo
+   joist.material=model.getObjectByName(deck).material
+   for(let i=id+1;i<=id+4;i++){
+     const screw=part('JoistScrew',i)
+     const g=screw.geometry.clone()
+     g.computeBoundingBox()
+     const base=side>0?g.boundingBox.min.x:g.boundingBox.max.x
+     g.translate(face-base,0,0)
+     screw.geometry=g
+   }
+ }
+ fitJoist(6,1,'Frame_0_023',['Corner_003','Corner_002'])
+ fitJoist(51,-1,'Frame_2_068',['Corner_001','Corner_000'])
+ // Soft contact shading where the two landing boards meet the deck
+ // and joist (IMG_5606). Work in scene coordinates so moving boards
+ // only pick up the shade as they reach the existing surfaces.
+ const seat=boundsOf('Joist_006')
+ const landingMaterial=model.getObjectByName('Landing_R_board_409').material.clone()
+ landingMaterial.onBeforeCompile=shader=>{
+   shader.uniforms.landingSeat={value:new T.Vector3(seat.max.x,seat.max.y,outer)}
+   shader.vertexShader='varying vec3 landingPoint;\n'+shader.vertexShader.replace(
+     '#include <begin_vertex>',
+     '#include <begin_vertex>\nlandingPoint=(modelMatrix*vec4(position,1.)).xyz;')
+   shader.fragmentShader='varying vec3 landingPoint; uniform vec3 landingSeat;\n'+shader.fragmentShader.replace(
+     '#include <color_fragment>',`#include <color_fragment>
+     float xEdge=abs(landingPoint.x);
+     float along=1.-smoothstep(.155,.205,abs(landingPoint.z));
+     float level=1.-smoothstep(.055,.13,abs(landingPoint.y-landingSeat.y));
+     float cover=1.-smoothstep(landingSeat.z-.04,landingSeat.z+.14,xEdge);
+     float corner=1.-smoothstep(landingSeat.x,landingSeat.x+.06,xEdge);
+     diffuseColor.rgb*=1.-along*level*(.34*cover+.28*corner);`)
+ }
+ for(const name of ['Landing_R_board_409','Landing_R_board_413','Landing_L_board_383','Landing_L_board_387']){
+   model.getObjectByName(name).material=landingMaterial
+ }
  scene.add(model);measure();fit($('#orbit').getAttribute('aria-checked')==='true');stage($('#after').getAttribute('aria-checked')==='true');msg.remove()
+ renderer.localClippingEnabled=true
+ installStory(model,T,draw,fit,scene,ctrl,cam,view=>{storyView=view;frameView()})
 },undefined,()=>msg.textContent='モデルを読み込めません。再読み込みしてください。')
 function zoom(n){cam.zoom=T.MathUtils.clamp(cam.zoom*n,.4,180);cam.updateProjectionMatrix();draw()}
 $('#in').onclick=()=>zoom(1.5);$('#out').onclick=()=>zoom(1/1.5);$('#reset').onclick=reset
@@ -4013,7 +4137,7 @@ canvas.onpointerup=e=>{
 
 })({Scene:Xs,OrthographicCamera:Vn,WebGLRenderer:aa,PCFSoftShadowMap:fo,
  DirectionalLight:Ei,HemisphereLight:sr,Mesh:mt,PlaneGeometry:bi,ShadowMaterial:er,
- Vector3:C,MathUtils:Pi,Raycaster:lr},ha,ua);
+ Plane:Qt,Quaternion:Dt,Group:hn,BoxGeometry:rs,Texture:Mt,MeshStandardMaterial:Ai,MeshBasicMaterial:pn,Vector3:C,MathUtils:Pi,Raycaster:lr},ha,ua);
 })();
 /*! Bundled license information:
 
